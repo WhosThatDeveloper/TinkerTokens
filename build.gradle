@@ -1,150 +1,88 @@
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
-    id 'java-library'
-    id 'idea'
-    id 'net.neoforged.moddev' version '2.0.80'
+    id 'net.neoforged.moddev' version '2.0.80' apply false
+    id 'fabric-loom' version '1.11-SNAPSHOT' apply false
+    id 'com.gradleup.shadow' version '8.3.9' apply false
 }
 
-version = mod_version
-group = mod_group_id
-
-base {
-    archivesName = mod_id
+allprojects {
+    version = mod_version
+    group = mod_group_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-
-repositories {
-    mavenCentral()
-    // Pixelmon, Cobblemon and Kotlin for Forge, straight from their Modrinth pages. Compile-only: none of them is
-    // bundled or redistributed.
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'Modrinth'
-                url = 'https://api.modrinth.com/maven'
+subprojects {
+    repositories {
+        mavenCentral()
+        maven { name = 'ParchmentMC'; url = 'https://maven.parchmentmc.org' }
+        // Pixelmon, Cobblemon and the config port, straight from their Modrinth pages. Only the config port is
+        // bundled (in the Fabric half); the others are compile-only.
+        exclusiveContent {
+            forRepository {
+                maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
             }
+            filter { includeGroup 'maven.modrinth' }
         }
-        filter { includeGroup 'maven.modrinth' }
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 21
     }
 }
 
-neoForge {
-    version = project.neo_version
+// One jar for both loaders.
+//
+// NeoForge runs on Mojang's names and Fabric on its own (intermediary), so the two halves can't share class files.
+// The Fabric half is moved to its own package (tinkertokensfabric) and both go in one jar. Each loader reads only
+// its own metadata (META-INF/neoforge.mods.toml or fabric.mod.json) and only loads its own half.
 
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
+evaluationDependsOn(':neoforge')
+evaluationDependsOn(':fabric')
 
-    runs {
-        // One dev client per platform, each in its own folder with that platform's jars in mods/.
-        clientPixelmon {
-            client()
-            gameDirectory = project.file('run/pixelmon')
-        }
-        clientCobblemon {
-            client()
-            gameDirectory = project.file('run/cobblemon')
-        }
-        serverPixelmon {
-            server()
-            programArgument '--nogui'
-            gameDirectory = project.file('run/pixelmon-server')
-        }
-        configureEach {
-            logLevel = org.slf4j.event.Level.INFO
-        }
-    }
+def neoforgeJar = project(':neoforge').tasks.named('jar', AbstractArchiveTask)
+def fabricJar = project(':fabric').tasks.named('remapJar', AbstractArchiveTask)
 
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
+def relocateFabric = tasks.register('relocateFabric', ShadowJar) {
+    group = 'tinkertokens'
+    description = 'Moves the Fabric half of the mod to its own package'
+    dependsOn fabricJar
+    // The bundled config port stays a nested jar: Shadow would unpack it, so it is copied over in mergedJar instead.
+    from(fabricJar.flatMap { it.archiveFile }.map { zipTree(it) }) {
+        exclude "META-INF/jars/**"
     }
+    configurations = []
+    relocate 'io.github.whosthatdeveloper.tinkertokens', 'io.github.whosthatdeveloper.tinkertokensfabric'
+    destinationDirectory = layout.buildDirectory.dir('merge')
+    archiveFileName = 'fabric-relocated.jar'
 }
 
-configurations {
-    pixelmonMods { transitive = false }
-    cobblemonMods { transitive = false }
-}
-
-dependencies {
-    compileOnly "maven.modrinth:pixelmon:${pixelmon_version}"
-    compileOnly "maven.modrinth:cobblemon:${cobblemon_version}"
-    compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.2.20"
-
-
-    pixelmonMods "maven.modrinth:pixelmon:${pixelmon_version}"
-    cobblemonMods "maven.modrinth:cobblemon:${cobblemon_version}"
-    cobblemonMods "maven.modrinth:kotlin-for-forge:${kotlinforforge_version}"
-}
-
-// Copies each platform's jars into its dev run's mods/ folder. Anything else already in mods/ is left alone.
-def installMods(String name, Configuration mods, String dir) {
-    tasks.register(name) {
-        group = 'tinkertokens'
-        description = "Installs the mods for the ${dir} dev run"
-        inputs.files(mods)
-        doLast {
-            def modsDir = file("${dir}/mods")
-            modsDir.mkdirs()
-            mods.files.each { File jar ->
-                def target = new File(modsDir, jar.name)
-                if (!target.exists() || target.length() != jar.length()) {
-                    Files.copy(jar.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                }
-            }
+def mergedJar = tasks.register('mergedJar', Jar) {
+    group = 'tinkertokens'
+    description = 'Builds the one jar that works on both NeoForge and Fabric'
+    dependsOn neoforgeJar, relocateFabric
+    archiveBaseName = mod_id
+    archiveVersion = mod_version
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    from(neoforgeJar.flatMap { it.archiveFile }.map { zipTree(it) })
+    from(relocateFabric.flatMap { it.archiveFile }.map { zipTree(it) }) {
+        exclude 'META-INF/MANIFEST.MF'
+        // Point Fabric at the moved entry point.
+        filesMatching('fabric.mod.json') {
+            filter { String line -> line.replace('io.github.whosthatdeveloper.tinkertokens.', 'io.github.whosthatdeveloper.tinkertokensfabric.') }
         }
     }
-}
-
-installMods('installPixelmonMods', configurations.pixelmonMods, 'run/pixelmon')
-installMods('installPixelmonServerMods', configurations.pixelmonMods, 'run/pixelmon-server')
-installMods('installCobblemonMods', configurations.cobblemonMods, 'run/cobblemon')
-
-tasks.matching { it.name == 'runClientPixelmon' }.configureEach { dependsOn 'installPixelmonMods' }
-tasks.matching { it.name == 'runServerPixelmon' }.configureEach { dependsOn 'installPixelmonServerMods' }
-tasks.matching { it.name == 'runClientCobblemon' }.configureEach { dependsOn 'installCobblemonMods' }
-
-tasks.withType(ProcessResources).configureEach {
-    def props = [
-            minecraft_version_range: minecraft_version_range,
-            neo_version_range      : neo_version_range,
-            loader_version_range   : loader_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
-            mod_authors            : mod_authors,
-            mod_description        : mod_description,
-            pixelmon_version       : pixelmon_version,
-    ]
-    inputs.properties props
-    filesMatching(['META-INF/neoforge.mods.toml']) {
-        expand props
+    from(fabricJar.flatMap { it.archiveFile }.map { zipTree(it) }) {
+        include "META-INF/jars/**"
     }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
-
-jar {
-    from('LICENSE') {
-        rename { "LICENSE_${mod_id}" }
-    }
+    // Assets, data, the logo and the licence are the same in both halves: keep one copy.
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest {
-        attributes(
-                'Implementation-Title': mod_name,
-                'Implementation-Version': mod_version,
-        )
+        attributes('Implementation-Title': mod_name, 'Implementation-Version': mod_version)
     }
 }
 
-// Machine-specific run tweaks (extra mods, JVM flags) go in a git-ignored local.gradle.
-if (file('local.gradle').exists()) {
-    apply from: 'local.gradle'
+tasks.register('build') {
+    group = 'build'
+    description = 'Builds both halves and the merged jar (build/libs)'
+    dependsOn mergedJar
 }

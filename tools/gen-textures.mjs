@@ -3,7 +3,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-const OUT = 'src/main/resources/assets/tinkertokens/textures/item';
+const OUT = 'common/src/main/resources/assets/tinkertokens/textures/item';
 
 // 7x7 emblems ('#' = emblem pixel), centred on the coin.
 const EMBLEMS = {
@@ -124,7 +124,7 @@ console.log(`wrote ${Object.keys(TOKENS).length} textures to ${OUT}`);
   for (let y = 0; y < W; y++) Buffer.from(big.buffer, y * W * 4, W * 4).copy(raw, y * (W * 4 + 1) + 1);
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(W, 4); ihdr[8] = 8; ihdr[9] = 6;
-  writeFileSync('src/main/resources/tinkertokens_logo.png', Buffer.concat([
+  writeFileSync('common/src/main/resources/tinkertokens_logo.png', Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0)),
   ]));
