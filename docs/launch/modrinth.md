@@ -21,8 +21,6 @@ Live at https://modrinth.com/mod/tinkertokens.
 
 The mod uses whichever of Pixelmon or Cobblemon is installed. On Fabric, Forge Config API Port is bundled inside the jar. Install it on the server and on each player's game, the same as Pixelmon or Cobblemon. With Sinytra Connector, install only one copy.
 
-> **Unofficial addon.** Tinker Tokens is fan-made. It is not made by, affiliated with, or endorsed by the Pixelmon team, the Cobblemon team, Nintendo, Game Freak or The Pokémon Company.
-
 ## How a token works
 
 1. Hold a token and right-click.
@@ -54,6 +52,12 @@ If the token can't be used (an egg, a blacklisted legendary, IVs already maxed, 
 | Friendship | Maxes friendship. |
 
 ![Nature Token menu on Cobblemon](../images/nature-token-cobblemon.png)
+
+## AI disclosure
+
+This mod was made with generative AI. Its code, the script that draws its token textures and logo, and its documentation were written by an AI coding assistant (Anthropic's Claude), directed by the author. Before release, version 1.1.0 was built and tested in game on NeoForge + Pixelmon and on Fabric + Cobblemon. The NeoForge + Cobblemon side, unchanged since 1.0.0, was tested in game for 1.0.0. The screenshots are real in-game captures. Please report bugs on [GitHub issues](https://github.com/WhosThatDeveloper/TinkerTokens/issues).
+
+> **Unofficial addon.** Tinker Tokens is fan-made. It is not made by, affiliated with, or endorsed by the Pixelmon team, the Cobblemon team, Nintendo, Game Freak or The Pokémon Company.
 
 ## For server owners
 
