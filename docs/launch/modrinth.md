@@ -1,5 +1,7 @@
 # Modrinth project description
 
+Live at https://modrinth.com/mod/tinkertokens.
+
 **Summary:** Single-use tokens that change one thing about one of your Pokémon: shiny, nature, IVs, ball, form and more. For Pixelmon or Cobblemon, on NeoForge or Fabric.
 
 **Categories:** game-mechanics, utility · additional: economy

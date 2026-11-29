@@ -1,5 +1,11 @@
 # Tinker Tokens
 
+[![Modrinth](https://img.shields.io/badge/Modrinth-Tinker%20Tokens-1bd96a?logo=modrinth&logoColor=white)](https://modrinth.com/mod/tinkertokens) [![GitHub release](https://img.shields.io/github/v/release/WhosThatDeveloper/TinkerTokens)](https://github.com/WhosThatDeveloper/TinkerTokens/releases/latest)
+
+**Download:** [Modrinth](https://modrinth.com/mod/tinkertokens) · [GitHub releases](https://github.com/WhosThatDeveloper/TinkerTokens/releases/latest)
+
+![Ball Token menu](docs/images/ball-token.png)
+
 Single-use tokens that change one thing about one of your Pokémon: make it shiny, pick its nature, max an IV, swap its Poké Ball, and so on.
 
 Tinker Tokens is a mod for **Minecraft 1.21.1**. One jar works on both loaders:
@@ -24,7 +30,7 @@ On a Fabric server running NeoForge mods through Sinytra Connector, install only
 
 If the token can't be used, you get a message saying why and **the token is not used up**. That covers things like an egg, a legendary on the blacklist, an IV that is already maxed, or a genderless Pokémon. Creative-mode players don't use up tokens.
 
-Everything happens on the server. The menus are ordinary chest menus, so players don't need the mod installed on their own computer, only on the server. Every click is checked again on the server before anything changes:
+Everything happens on the server, and the menus are ordinary chest menus. Install the mod on the server and on each player's game, the same as Pixelmon or Cobblemon: the tokens are items, so a client without the mod can't join. Every click is checked again on the server before anything changes:
 
 - the Pokémon must still belong to the player;
 - it must still be in their party or PC;
